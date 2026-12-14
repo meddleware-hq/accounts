@@ -26,6 +26,9 @@ is deleted first.
 
     KC_URL=https://accounts.example KC_ADMIN=admin KC_ADMIN_PW=... python3 realm/apply.py [--operator NAME] [--enable-idp NAME | --disable-idp NAME] [--dry-run]
 
+A scheduled drift check (FU-0277) runs `--dry-run` with a READ-ONLY identity instead of an admin: set KC_CLIENT_ID and KC_CLIENT_SECRET (the `realm-drift` client of the realm, whose service account
+holds only view-realm, view-clients and view-events) and no KC_ADMIN. That mode refuses to do anything but `--dry-run`. In a dry run `${NAME}` in a client file needs no value (a placeholder is used: secrets are never compared).
+
 Environment: KC_URL (base URL, default http://localhost:8080), KC_ADMIN and KC_ADMIN_PW (an admin of the master realm), REALM (default meddleware),
 CLIENTS_DIR (default realm/clients), IDPS_DIR (default realm/identity-providers), plus whatever the client files reference. Exit status: 0 on success, 1 on any failed call or missing variable. No telemetry, no third-party call.
 """
@@ -82,6 +85,10 @@ BUILTIN_CLIENTS = ("admin-cli", "security-admin-console")
 HOLD_FLOW = "maintenance"
 # The admin token, fetched on first use.
 _TOKEN = None
+# True during `--dry-run`: a variable a client file needs may be missing (its value is never compared).
+DRY = False
+# What stands in for a missing `${NAME}` in a dry run; a compared value that equals it is skipped.
+PLACEHOLDER = "dry-run-placeholder"
 
 
 def die(message):
@@ -90,7 +97,12 @@ def die(message):
 
 
 def admin_token():
-    """Return an admin access token for the master realm, using the bootstrap or a named admin."""
+    """Return an access token for the admin API: the read-only client's (KC_CLIENT_ID, client credentials, from the realm itself) or an admin's (password grant on the master realm)."""
+    # The read-only identity of the scheduled drift check: a confidential client of the realm whose service account can only view.
+    if os.environ.get("KC_CLIENT_ID"):
+        form = urllib.parse.urlencode({"grant_type": "client_credentials", "client_id": os.environ["KC_CLIENT_ID"], "client_secret": os.environ["KC_CLIENT_SECRET"]}).encode()
+        with urllib.request.urlopen(urllib.request.Request(KC + f"/realms/{REALM}/protocol/openid-connect/token", form), timeout=30) as resp:
+            return json.load(resp)["access_token"]
     body = urllib.parse.urlencode({"grant_type": "password", "client_id": "admin-cli", "username": os.environ["KC_ADMIN"], "password": os.environ["KC_ADMIN_PW"]}).encode()
     with urllib.request.urlopen(urllib.request.Request(KC + "/realms/master/protocol/openid-connect/token", body), timeout=30) as r:
         return json.load(r)["access_token"]
@@ -390,13 +402,59 @@ def substitute(text, path):
     def one(m):
         """Return the value for one ${NAME} match, JSON-escaped for its place inside a string."""
         if m.group(1) not in os.environ:
+            # A dry run never writes the file's secrets and never compares them, so it needs no value for them.
+            if DRY:
+                return PLACEHOLDER
             die(f"{path} needs the environment variable {m.group(1)}")
         return json.dumps(os.environ[m.group(1)])[1:-1]
     return re.sub(r"\$\{([A-Z0-9_]+)\}", one, text)
 
 
+# The client settings a dry run compares with the live client when the file names them: the ones that open or close a door.
+CHECKED_CLIENT_KEYS = ("enabled", "publicClient", "clientAuthenticatorType", "standardFlowEnabled", "implicitFlowEnabled", "directAccessGrantsEnabled", "serviceAccountsEnabled", "frontchannelLogout")
+# List-valued client settings, compared as sets.
+CHECKED_CLIENT_LISTS = ("redirectUris", "webOrigins")
+
+
+def same_value(want, have):
+    """Whether a live value equals the file's: Keycloak stores client attributes as strings, so a number or boolean on either side is compared by its text. A placeholder (a secret) is never a difference."""
+    if want == PLACEHOLDER:
+        return True
+    # A boolean or number in the file, or in the answer, is compared as lower-case text ("true" equals True, "300" equals 300).
+    if isinstance(want, (bool, int, float)) or isinstance(have, (bool, int, float)):
+        return str(want).lower() == str(have).lower()
+    return want == have
+
+
+def config_drift(label, want, have):
+    """Name every key of `want` (a file's attributes or mapper config) whose live value differs; values are never printed (they can be keys)."""
+    return [f"{label} setting {k} differs" for k, v in sorted((want or {}).items()) if not same_value(v, (have or {}).get(k))]
+
+
+def client_drift(client, scopes, mappers, live):
+    """Every way the live client differs from its file, as lines. A dry run reads three things: the client, its default scopes and its mappers (all need only the view-clients role)."""
+    cid = client["clientId"]
+    out = []
+    if not live.get("enabled", True):
+        out.append(f"client {cid} is disabled")
+    out += [f"client {cid} setting {k} differs" for k in CHECKED_CLIENT_KEYS if k in client and not same_value(client[k], live.get(k))]
+    out += [f"client {cid} setting {k} differs" for k in CHECKED_CLIENT_LISTS if k in client and sorted(client[k]) != sorted(live.get(k) or [])]
+    out += config_drift(f"client {cid} attribute", client.get("attributes"), live.get("attributes"))
+    # The scopes the file names must be default scopes of the client (the scope the Worker asks for was once removed by a test run, FU-0260).
+    have = {x["name"] for x in api("GET", r(f"/clients/{live['id']}/default-client-scopes"))}
+    out += [f"client {cid} lacks default scope {name}" for name in scopes if name not in have]
+    live_mappers = {m["name"]: m for m in api("GET", r(f"/clients/{live['id']}/protocol-mappers/models"))}
+    for m in mappers:
+        if m["name"] not in live_mappers:
+            out.append(f"client {cid} lacks mapper {m['name']}")
+        else:
+            out += config_drift(f"client {cid} mapper {m['name']}", m.get("config"), live_mappers[m["name"]].get("config"))
+    return out
+
+
 def ensure_clients(dry):
-    """Create or update one client per realm/clients/*.json file."""
+    """Create or update one client per realm/clients/*.json file. A dry run changes nothing and returns the differences it found (a missing, disabled or changed client, a lost scope or mapper)."""
+    drifted = []
     # Sorted, so a run is deterministic and its output comparable.
     for path in sorted(glob.glob(os.path.join(CLIENTS, "*.json"))):
         client = json.loads(substitute(open(path).read(), path))
@@ -411,11 +469,14 @@ def ensure_clients(dry):
         # Scopes and mappers are applied by explicit calls below (a client update does not reliably replace them), so they are taken out of the body.
         scopes = client.pop("defaultClientScopes", [])
         mappers = client.pop("protocolMappers", [])
+        # Roles of the realm-management client that the client's service account holds (`{"realm-management": ["view-realm"]}`): applied by explicit calls, not part of the client body.
+        sa_roles = client.pop("serviceAccountClientRoles", {})
         # Clients are looked up by their public client id; Keycloak's internal id is what the update needs.
         found = api("GET", r("/clients?clientId=" + urllib.parse.quote(client["clientId"])))
         print(f"client {client['clientId']}: {'update' if found else 'create'}")
         # A dry run reports and changes nothing for clients.
         if dry:
+            drifted += client_drift(client, scopes, mappers, found[0]) if found else [f"client {client['clientId']} is missing"]
             continue
         if found:
             # An existing client is replaced in place; its internal id does not change.
@@ -428,6 +489,25 @@ def ensure_clients(dry):
         # Scopes and mappers last, now that the client exists.
         ensure_client_scopes(internal_id, scopes)
         ensure_client_mappers(internal_id, mappers)
+        ensure_service_account_roles(internal_id, sa_roles)
+    return drifted
+
+
+def ensure_service_account_roles(internal_id, wanted):
+    """Give the client's service account the listed client roles (`{client id: [role names]}`), idempotently; a role that does not exist stops the run."""
+    for owner, names in wanted.items():
+        user = api("GET", r(f"/clients/{internal_id}/service-account-user"))
+        owner_found = api("GET", r("/clients?clientId=" + urllib.parse.quote(owner)))
+        if not owner_found:
+            die(f"service account roles: no client {owner}")
+        roles = []
+        for name in names:
+            role = api("GET", r(f"/clients/{owner_found[0]['id']}/roles/{urllib.parse.quote(name)}"), allow=(404,))
+            if role is None:
+                die(f"service account roles: client {owner} has no role {name}")
+            roles.append(role)
+        # Keycloak accepts a role the user already has.
+        api("POST", r(f"/users/{user['id']}/role-mappings/clients/{owner_found[0]['id']}"), roles)
 
 
 def strip_comments(value):
@@ -516,7 +596,8 @@ def disable_identity_provider(name):
 
 
 def ensure_scopes(dry):
-    """Create or update one client scope per realm/scopes/*.json file (a ClientScopeRepresentation); a scope no file names is left alone."""
+    """Create or update one client scope per realm/scopes/*.json file (a ClientScopeRepresentation); a scope no file names is left alone. A dry run changes nothing and returns what differs."""
+    drifted = []
     # Sorted, so a run is deterministic and its output comparable.
     for path in sorted(glob.glob(os.path.join(SCOPES, "*.json"))):
         scope = json.loads(open(path).read())
@@ -525,11 +606,18 @@ def ensure_scopes(dry):
         print(f"scope {scope['name']}: {'update' if found else 'create'}")
         # A dry run reports and changes nothing for scopes.
         if dry:
+            if not found:
+                drifted.append(f"scope {scope['name']} is missing")
+            else:
+                drifted += config_drift(f"scope {scope['name']} attribute", scope.get("attributes"), found[0].get("attributes"))
+                live_mappers = {m["name"] for m in api("GET", r(f"/client-scopes/{found[0]['id']}/protocol-mappers/models"))}
+                drifted += [f"scope {scope['name']} lacks mapper {m['name']}" for m in scope.get("protocolMappers", []) if m["name"] not in live_mappers]
             continue
         if found:
             api("PUT", r(f"/client-scopes/{found[0]['id']}"), scope)
         else:
             api("POST", r("/client-scopes"), scope)
+    return drifted
 
 
 def ensure_client_scopes(internal_id, names):
@@ -665,10 +753,18 @@ def main():
     args = ap.parse_args()
     if args.enable_idp and args.disable_idp:
         die("--enable-idp and --disable-idp together: choose one")
-    # The admin credentials come from the environment, never from arguments (they would show in process listings).
-    for var in ("KC_ADMIN", "KC_ADMIN_PW"):
-        if var not in os.environ:
-            die(f"{var} is not set")
+    global DRY
+    DRY = args.dry_run
+    # The credentials come from the environment, never from arguments (they would show in process listings). The scheduled check's read-only client may only look.
+    if os.environ.get("KC_CLIENT_ID"):
+        if "KC_CLIENT_SECRET" not in os.environ:
+            die("KC_CLIENT_SECRET is not set")
+        if not args.dry_run or any((args.operator, args.finish, args.status, args.add_key, args.grant, args.set_email, args.sign_ins, args.enable_idp, args.disable_idp)):
+            die("a read-only client (KC_CLIENT_ID) can only run --dry-run")
+    else:
+        for var in ("KC_ADMIN", "KC_ADMIN_PW"):
+            if var not in os.environ:
+                die(f"{var} is not set")
     if args.status:
         # `--status ALL` lists every user instead of one.
         for u in (api("GET", r("/users?max=200")) if args.status == "ALL" else [{"username": args.status}]):
@@ -697,15 +793,16 @@ def main():
     # A dry run only reads: the drift list, then what each client, scope and provider file would do. It never creates a flow, a role or a setting.
     if args.dry_run:
         found = drift()
+        # The scopes before the clients, as in a real run; both add what they find to the list.
+        found += ensure_scopes(True)
+        found += ensure_clients(True)
         for line in found:
             print("drift: " + line)
-        ensure_scopes(True)
-        ensure_clients(True)
         if args.enable_idp:
             ensure_identity_provider(args.enable_idp, True)
         if args.operator:
             die("--operator changes the realm and cannot be a dry run")
-        print(f"dry run: {len(found)} difference(s) in the realm settings" if found else "dry run: the realm settings match")
+        print(f"dry run: {len(found)} difference(s) in the realm" if found else "dry run: the realm matches")
         sys.exit(1 if found else 0)
     ensure_realm()
     ensure_events()

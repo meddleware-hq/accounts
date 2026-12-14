@@ -69,6 +69,22 @@ OUT="$(python3 "$ROOT/realm/apply.py" --dry-run 2>&1)" && bad "--dry-run exited 
 STILL="$(curl -s -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:$PORT/admin/realms/meddleware" | python3 -c 'import json,sys; print(json.load(sys.stdin)["registrationAllowed"])')"
 [[ "$STILL" == True ]] && ok "--dry-run changed nothing" || bad "--dry-run repaired the realm"
 python3 "$ROOT/realm/apply.py" > /dev/null 2>&1 && python3 "$ROOT/realm/apply.py" --dry-run > /dev/null 2>&1 && ok "a real run repairs the drift" || bad "a real run did not repair the drift"
+# FU-0277: the read-only `realm-drift` client (view-realm, view-clients, view-events only) is what the scheduled drift check signs in with. It must see everything a dry run reads, report drift, and refuse to change anything.
+DRIFT_DIR="$(mktemp -d)"; cp "$HERE"/clients/*.json "$ROOT/realm/clients/realm-drift.json" "$DRIFT_DIR/"
+DRIFT_SECRET="$(python3 -c 'import secrets; print(secrets.token_hex(20))')"
+CLIENTS_DIR="$DRIFT_DIR" REALM_DRIFT_CLIENT_SECRET="$DRIFT_SECRET" python3 "$ROOT/realm/apply.py" > /dev/null 2>&1 && ok "the realm-drift client is created with its three view roles" || bad "realm-drift client was not created"
+RO=(env -u KC_ADMIN -u KC_ADMIN_PW "KC_CLIENT_ID=realm-drift" "KC_CLIENT_SECRET=$DRIFT_SECRET" "CLIENTS_DIR=$DRIFT_DIR")
+OUT="$("${RO[@]}" python3 "$ROOT/realm/apply.py" --dry-run 2>&1)" && ok "the read-only client's dry run reads the whole realm and finds no drift" || { printf '%s\n' "$OUT" | tail -5 >&2; bad "read-only dry run on a matching realm"; }
+"${RO[@]}" python3 "$ROOT/realm/apply.py" > /dev/null 2>&1 && bad "the read-only client ran a real apply" || ok "the read-only client refuses a real run"
+curl -s -o /dev/null -X PUT -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"registrationAllowed": true}' "http://127.0.0.1:$PORT/admin/realms/meddleware"
+OUT="$("${RO[@]}" python3 "$ROOT/realm/apply.py" --dry-run 2>&1)" && bad "read-only dry run exited 0 on a drifted realm" || { grep -q 'drift: realm registrationAllowed' <<< "$OUT" && ok "the read-only dry run exits non-zero and names the drifted setting" || bad "read-only drift output: $OUT"; }
+# A client the files name that is gone is drift too (the realm's own clients and scopes, not only its settings).
+python3 "$ROOT/realm/apply.py" > /dev/null 2>&1 || bad "repair run failed"
+CID="$(curl -s -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:$PORT/admin/realms/meddleware/clients?clientId=console" | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["id"])')"
+curl -s -o /dev/null -X DELETE -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:$PORT/admin/realms/meddleware/clients/$CID"
+OUT="$("${RO[@]}" python3 "$ROOT/realm/apply.py" --dry-run 2>&1)" && bad "a deleted client was not reported" || { grep -q 'drift: client console is missing' <<< "$OUT" && ok "a deleted client is reported as drift" || bad "missing-client output: $OUT"; }
+python3 "$ROOT/realm/apply.py" > /dev/null 2>&1 && "${RO[@]}" python3 "$ROOT/realm/apply.py" --dry-run > /dev/null 2>&1 && ok "a real run restores it and the check is clean again" || bad "restore after the client was deleted"
+rm -rf "$DRIFT_DIR"
 ACCT="$(curl -s -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:$PORT/admin/realms/meddleware/clients?clientId=account-console")"
 python3 -c 'import json,sys; assert json.loads(sys.argv[1])[0]["enabled"] is False' "$ACCT" && ok "the account console client is disabled" || bad "account console still enabled"
 # Login events: kept for 30 days, only the six types the script names, no admin events; and the counting command runs (counts only).

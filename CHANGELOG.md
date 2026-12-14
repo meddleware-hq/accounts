@@ -5,6 +5,11 @@ patch bump, breaking changes included.
 
 ## [Unreleased]
 
+### Added
+- A scheduled drift check of the live realm (FU-0277). `realm/apply.py --dry-run` now reports clients and scopes as well as settings: a missing or disabled client, a changed grant, redirect, attribute or mapper audience, a lost default scope or mapper, a missing scope (it printed `create` for a missing client and still exited 0). It names what differs and never prints a value. A dry run needs no value for a `${NAME}` secret placeholder.
+- A read-only way to run it: `KC_CLIENT_ID` and `KC_CLIENT_SECRET` sign in as a client of the realm by client credentials (no admin password) and permit nothing but `--dry-run`. `realm/clients/realm-drift.json` is that client: a service account with `view-realm`, `view-clients` and `view-events` only, and the `kc-admin-api` scope that Keycloak 26.8 requires on every admin API token (a token without it answers 401). The new client-file key `serviceAccountClientRoles` gives a service account client roles.
+- Tests: `tests/baseline-test.py` covers each kind of client and scope drift, the placeholder and the read-only restrictions offline; `tests/smoke.sh` creates the client in a real Keycloak and proves the read-only dry run reads everything, reports a drifted setting and a deleted client, and refuses a real run.
+
 ## [0.0.10] - 2026-12-12
 
 ### Added

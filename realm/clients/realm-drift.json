@@ -1,0 +1,19 @@
+{
+  "clientId": "realm-drift",
+  "name": "Scheduled realm drift check (read-only: view-realm, view-clients, view-events)",
+  "protocol": "openid-connect",
+  "publicClient": false,
+  "secret": "${REALM_DRIFT_CLIENT_SECRET}",
+  "standardFlowEnabled": false,
+  "implicitFlowEnabled": false,
+  "directAccessGrantsEnabled": false,
+  "serviceAccountsEnabled": true,
+  "defaultClientScopes": ["kc-admin-api"],
+  "attributes": {
+    "access.token.lifespan": "60",
+    "client_credentials.use_refresh_token": "false"
+  },
+  "serviceAccountClientRoles": {
+    "realm-management": ["view-realm", "view-clients", "view-events"]
+  }
+}
