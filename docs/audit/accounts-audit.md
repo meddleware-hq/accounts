@@ -123,7 +123,7 @@ relying parties, the cluster, the live realm.
 ## Findings
 
 ### F1 — Four HIGH advisories of the base image are accepted until 2026-12-27
-**Severity:** Low   **Disposition:** DEFERRED (FU-0218; FU-0227 for the sqlite half)
+**Severity:** Low   **Disposition:** ACCEPTED-RISK 2026-12-11, renewed 2026-12-12 (FU-0218, FU-0227: the sqlite half is gone with the 2026-12-07 base rebuild; the Guava exception runs to 2027-01-27 and the glibc CVE-2026-136270 exception, accepted by the maintainer, to 2026-12-26)
 **Where:** `.trivyignore:1-20`; `ci.yml` (scan job); `docker-publish.yml:119-130` (scan before signing).
 **Issue:** `CVE-2026-102554` (Guava 33.6.0, Java deserialization of untrusted bytes) and `CVE-2026-119373`, `-119379`, `-119586` (`sqlite-libs` 3.34.1-11 in the OS
 layer) are ignored with a specific reason and `exp:2026-12-27`: Keycloak neither loads SQLite nor deserializes untrusted streams from the network, and the
@@ -168,7 +168,7 @@ applied or linted in CI (`py_compile` and `shellcheck` do not read them): a JSON
 exact `https` redirect on every standard-flow client; `acr` `phr` default on consoles; machine clients without redirects), run in `ci.yml`. Proposed as a new follow-up.
 
 ### F5 — The theme's browser test is outside CI and the release gate, and is narrower than the fleet sweep
-**Severity:** Low   **Disposition:** PARTLY RESOLVED 2026-12-11 (FU-0265: `tests/theme.sh` now runs as the `theme` CI job, so the release gate runs it; its tooling is pinned in `tests/package.json`; the narrower-than-fleet-sweep half (320 px reflow, 200 % text, forced colours, reduced motion, Firefox and WebKit) stays open)
+**Severity:** Low   **Disposition:** RESOLVED 2026-12-12 (FU-0265: `tests/theme.sh` runs as the `theme` CI job and so in the release gate; the fleet sweep `defineA11ySuite` runs over every page that needs no key in Chromium, Firefox, WebKit and a phone viewport of each engine, 400 checks: AA and AAA, 320 px reflow, 200 % text, forced colours, reduced motion, keyboard; it found one real defect, the colour switch outside a landmark, fixed in 0.0.10)
 **Where:** `tests/theme.sh:8-12` (needs `PLAYWRIGHT_FROM`, default the workspace's `repos/ui`), `tests/theme-check.mjs:19,27,63`, `ci.yml`, `docker-publish.yml` (`verify` calls CI).
 **Issue:** CI runs the realm checks, smoke and Trivy. `theme.sh` (axe in both schemes, CSP violations, nothing stored, only Keycloak's cookies, the key sign-in, the
 wallet link) runs only where the workspace is checked out, so a tag can ship a theme that fails axe or the policy. The check is narrower than the A11Y lens: axe
@@ -399,7 +399,7 @@ No unit-test framework: the script is exercised end to end. Fresh-run counts are
 - [x] image signed, SBOM and provenance attested, scanned before signing — F16
 
 ### pre-mainnet
-- [ ] base-image exceptions renewed or removed before 2026-12-27 — F1, FU-0218, FU-0227
+- [x] base-image exceptions renewed or removed before their expiry — F1: Guava to 2027-01-27, glibc to 2026-12-26 (renew with a reason or remove when a Keycloak image carries the fixes)
 - [ ] a second security key enrolled — FU-0214
 - [ ] break-glass durable and rehearsed — FU-0217
 - [ ] registry secrets rotated — FU-0216, FU-0009

@@ -59,8 +59,8 @@ jobs:
           CONTAINER_TOOL: docker
         run: bash tests/smoke.sh
 
-  # The login theme in a real browser (FU-0265, audit F5): axe in both colour schemes, no Content-Security-Policy violation, nothing stored, only Keycloak's cookies, the key sign-in with a
-  # virtual security key, the wallet link. The release workflow calls this file, so a tag cannot ship a theme that fails it.
+  # The login theme in real browsers (FU-0265, audit F5): axe in both colour schemes, no Content-Security-Policy violation, nothing stored, only Keycloak's cookies, the key sign-in with a
+  # virtual security key, the wallet link; then the fleet accessibility sweep (AA and AAA, 320 px reflow, 200 % text, forced colours, reduced motion, keyboard) in five browsers. The release workflow calls this file, so a tag cannot ship a theme that fails it.
   theme:
     name: Theme browser test (axe, CSP, storage)
     runs-on: ubuntu-latest
@@ -75,10 +75,11 @@ jobs:
       - name: Install the test tooling
         working-directory: tests
         run: npm ci --ignore-scripts
-      # The browser the test drives, with the system libraries it needs.
-      - name: Install Chromium
+      # The browsers the tests drive, with the system libraries they need: Chromium for the key-driven theme check, and Chromium, Firefox and WebKit (also as a phone viewport)
+      # for the fleet accessibility sweep.
+      - name: Install the browsers
         working-directory: tests
-        run: npx playwright-core install --with-deps chromium
+        run: npx playwright-core install --with-deps chromium firefox webkit
       # The runner has Docker, not podman; the script takes either.
       - name: Run tests/theme.sh
         env:

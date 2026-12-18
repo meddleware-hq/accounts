@@ -115,6 +115,7 @@ a { color: var(--link, var(--accent)); text-underline-offset: 0.15em; }
 
 /* The colour-scheme switch: a centred legend over three pill-shaped choices (native radio buttons inside labels: real controls, keyboard and screen-reader friendly). */
 .theme-switch { border: 0; margin: 0; padding: 0; text-align: center; }
+.notice .theme-switch { margin-block-end: 1rem; } /* The switch sits at the top of the footer landmark, with room before the rights notice. */
 .theme-switch legend { margin: 0 auto 0.5rem; padding: 0; }
 .theme-switch label {
   display: inline-block;

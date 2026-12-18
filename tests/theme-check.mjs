@@ -7,7 +7,7 @@
 // (so a browser never keeps the previous release's CSS or script); and the wallet entry point: the key page has no wallet link while the realm has no identity provider, has one plain native link (axe,
 // policy and storage checks as for every page) once `--enable-idp wallet` has run, and has none again after `--disable-idp wallet`. It writes a screenshot of every page and scheme to $OUT/shots.
 //
-// Environment: KC (Keycloak's public base URL as the browser sees it), USER and PASSWORD (a user in the bootstrap state), OUT (directory for screenshots), HOST_RULES (Chromium host mapping),
+// Environment: KC (Keycloak's public base URL as the browser sees it), USER and PASSWORD (a user in the bootstrap state), OUT (directory for screenshots), HOST_RULES (an optional Chromium host mapping),
 // KC_API (Keycloak as this process reaches it, for the token request), APPLY (realm/apply.py, run with this process's environment to close the bootstrap path), THEME_VERSION (the version in theme.properties), PLAYWRIGHT_FROM (a package.json beside node_modules holding
 // playwright-core and @axe-core/playwright). Prints one PASS/FAIL line per check and exits 1 on any failure.
 import { createRequire } from 'node:module'
@@ -24,7 +24,7 @@ let failed = 0
 const check = (name, ok, detail = '') => { if (!ok) failed++; console.log(`  ${ok ? 'PASS' : 'FAIL'}  ${name}${ok ? '' : ` (${detail})`}`) }
 fs.mkdirSync(`${env.OUT}/shots`, { recursive: true })
 
-const browser = await chromium.launch({ headless: true, args: [`--host-resolver-rules=${env.HOST_RULES}`] })
+const browser = await chromium.launch({ headless: true, args: env.HOST_RULES ? [`--host-resolver-rules=${env.HOST_RULES}`] : [] })
 const ctx = await browser.newContext()
 const page = await ctx.newPage()
 const cdp = await ctx.newCDPSession(page)
@@ -205,7 +205,7 @@ await inspect('error')
 
 console.log('12. the wallet link: absent, present once the provider is enabled, absent again when it is disabled')
 // The realm script is run as an operator would; the provider's address is a placeholder, because only the page is under test here (the whole flow is integrations/wallet-brokering).
-const wallet = { ...env, WALLET_OIDC_ISSUER: 'http://wallet.localhost:9', WALLET_OIDC_INTERNAL_BASE: 'http://localhost:8080', WALLET_OIDC_CLIENT_SECRET: 'theme-test-secret' }
+const wallet = { ...env, WALLET_OIDC_ISSUER: 'https://wallet.example.test', WALLET_OIDC_INTERNAL_BASE: 'http://localhost:8080', WALLET_OIDC_CLIENT_SECRET: 'theme-test-secret' }
 execFileSync('python3', [env.APPLY, '--enable-idp', 'wallet'], { env: wallet })
 await page.goto(SIGN_IN)
 // The key could not be used in step 10 (user verification is off), so the page stays and says so.

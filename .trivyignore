@@ -8,3 +8,10 @@
 # scan without this line fails). Revisit: when a Keycloak release bundles Guava 33.7.2 or later, and in any case by the expiry below. Recorded in
 # FU-0213 and FU-0218.
 CVE-2026-102554 exp:2027-01-27
+
+# CVE-2026-136270 (HIGH, glibc 2.34-290.el9_9 in the ubi9-micro layer of the Keycloak 26.8.2 image; fixed in 2.34-290.el9_9.2): privilege escalation in
+# programs that run with AT_SECURE set (setuid and setgid binaries). Not reachable here: the container runs as a non-root user, read-only, with every
+# capability dropped and no-new-privileges, and the image carries no setuid program the process can start. Cannot be fixed by us (the micro base has no
+# package manager and the base digest is upstream's); the advisory appeared after the 2026-12-07 rebuild, so it moves with the next Keycloak image rebuild,
+# which Dependabot proposes. Accepted by the maintainer on 2026-12-12 (FU-0218); the expiry is two weeks, then it is renewed with a reason or removed. One entry covers every glibc package it names.
+CVE-2026-136270 exp:2026-12-26

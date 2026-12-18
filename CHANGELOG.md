@@ -5,7 +5,21 @@ patch bump, breaking changes included.
 
 ## [Unreleased]
 
-## [0.0.9] - 2026-12-11
+### Added
+- A scheduled drift check of the live realm (FU-0277). `realm/apply.py --dry-run` now reports clients and scopes as well as settings: a missing or disabled client, a changed grant, redirect, attribute or mapper audience, a lost default scope or mapper, a missing scope (it printed `create` for a missing client and still exited 0). It names what differs and never prints a value. A dry run needs no value for a `${NAME}` secret placeholder.
+- A read-only way to run it: `KC_CLIENT_ID` and `KC_CLIENT_SECRET` sign in as a client of the realm by client credentials (no admin password) and permit nothing but `--dry-run`. `realm/clients/realm-drift.json` is that client: a service account with `view-realm`, `view-clients` and `view-events` only, and the `kc-admin-api` scope that Keycloak 26.8 requires on every admin API token (a token without it answers 401). The new client-file key `serviceAccountClientRoles` gives a service account client roles.
+- Tests: `tests/baseline-test.py` covers each kind of client and scope drift, the placeholder and the read-only restrictions offline; `tests/smoke.sh` creates the client in a real Keycloak and proves the read-only dry run reads everything, reports a drifted setting and a deleted client, and refuses a real run.
+
+## [0.0.10] - 2026-12-12
+
+### Added
+- The fleet accessibility sweep (`defineA11ySuite` from `@meddleware/frontend-config`) runs over the login theme's pages that need no registered key (the key page when the prompt is cancelled and when it errors, the one-time-password page, wrong credentials, the error page): WCAG 2.2 AA and AAA in light and dark and every season, 320 px reflow, 200 % text, forced colours, reduced motion, and a keyboard pass, in Chromium, Firefox, WebKit and a phone viewport in each engine (400 checks). It is part of `tests/theme.sh` and so of the `theme` CI job and the release gate (audit F5, FU-0265). `SWEEP_ONLY=1 tests/theme.sh` reruns only the sweep.
+
+### Fixed
+- The colour-scheme switch sits inside the page's footer landmark, so no page content is outside a landmark (the sweep's `region` finding: it was a fieldset between `main` and `footer`).
+- The theme test reaches Keycloak at `localhost` on the published port instead of a host name mapped by Chromium alone, so every browser engine can run it.
+
+## [0.0.9] - 2026-12-12
 
 ### Added
 - The realm baseline (`BASELINE` in `realm/apply.py`) is explicit and read back after every apply: registration, password reset and "remember me" off, brute-force protection on (five failures, back-off up to 15 minutes, no permanent lock-out), SSO session idle 30 minutes and maximum 10 hours, access token 5 minutes, authorisation code 1 minute. The built-in `admin-cli` and `security-admin-console` clients no longer allow the password grant (audit F2, FU-0264).
@@ -17,6 +31,7 @@ patch bump, breaking changes included.
 - `--dry-run` is a dry run: it reads only, prints `drift: ...` lines for the realm settings, security headers, flows, events, roles, built-in clients and account console, then what each client, scope and provider file would do, and exits 1 when anything differs (audit F3, FU-0264).
 - The flow rebuild is fail-closed: the realm is bound to a `maintenance` flow that only denies while the sign-in flows are deleted and rebuilt, and the end state is read back. A run that stops half-way leaves every sign-in refused instead of bound to Keycloak's built-in username and password flow (audit F3).
 - Documentation drift corrected (the Dockerfile comment, `CLAUDE.md`, the README's client list and its three missing variables) and `SECURITY.md` gains its Security model and Disclosure sections (audit F12, FU-0266).
+- `.trivyignore` gains CVE-2026-136270 (glibc `AT_SECURE` in the base image's micro layer; not reachable by a non-root, read-only, no-new-privileges process) until 2026-12-26, accepted by the maintainer on 2026-12-12.
 - `themeVersion` is 0.0.9.
 
 ## [0.0.8] - 2026-12-11
