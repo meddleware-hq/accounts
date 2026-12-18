@@ -6,7 +6,7 @@
   "license": "0BSD",
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
-    "@meddleware/frontend-config": "0.0.21",
+    "@meddleware/frontend-config": "0.0.22",
     "@playwright/test": "1.66.0",
     "playwright-core": "1.66.0"
   }
