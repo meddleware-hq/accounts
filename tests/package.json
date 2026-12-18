@@ -5,7 +5,7 @@
   "description": "Tooling for the accounts browser tests only (tests/theme.sh: the theme check and the fleet accessibility sweep). Not published, not part of the image.",
   "license": "0BSD",
   "devDependencies": {
-    "@axe-core/playwright": "4.14.0",
+    "@axe-core/playwright": "4.14.1",
     "@meddleware/frontend-config": "0.0.21",
     "@playwright/test": "1.66.0",
     "playwright-core": "1.66.0"
