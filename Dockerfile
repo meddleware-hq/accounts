@@ -12,7 +12,7 @@ FROM quay.io/keycloak/keycloak:26.8.2@sha256:b12c63c23040beff917078db3d32acfefae
 ARG VERSION=dev
 LABEL org.opencontainers.image.title="accounts" \
       org.opencontainers.image.description="Keycloak with build-time options baked in, for the Meddleware identity layer" \
-      org.opencontainers.image.source="https://github.com/meddleware-org/accounts" \
+      org.opencontainers.image.source="https://github.com/meddleware-hq/accounts" \
       org.opencontainers.image.licenses="0BSD" \
       org.opencontainers.image.version="${VERSION}"
 

@@ -1,6 +1,6 @@
 # Identity providers as code
 
-One file per identity provider that Keycloak brokers to. Today there is one: `wallet.json`, the wallet provider ([`wallet-oidc`](https://github.com/meddleware-org/wallet-oidc): a person signs a short message with a
+One file per identity provider that Keycloak brokers to. Today there is one: `wallet.json`, the wallet provider ([`wallet-oidc`](https://github.com/meddleware-hq/wallet-oidc): a person signs a short message with a
 blockchain wallet and gets an OpenID Connect ID token with an opaque `sub`). The file is a Keycloak
 [IdentityProviderRepresentation](https://www.keycloak.org/docs-api/latest/rest-api/index.html#IdentityProviderRepresentation) plus a list `identityProviderMappers`, read only by `realm/apply.py`.
 

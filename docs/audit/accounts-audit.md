@@ -13,7 +13,7 @@
   or package); RUST and GO (no such code); DB (the schema, its migrations and the one owner role are Keycloak's and the platform's database tier, see B.1);
   PROXY (nothing forwards); SC and SUI (no chain code here, the wallet's signature is checked in `wallet-oidc`); OPS, HOST and PLATFORM (the Keycloak
   deployment's cluster rows are cited from the workspace manifests and belong to `docs/audit/workspace-platform-audit.md`).
-**Deployment status:** image `quay.io/meddleware-org/accounts` `0.0.7` (2026-12-05), pinned by digest `sha256:f92f79d8…` in `config/images.yaml` and
+**Deployment status:** image `quay.io/meddleware/accounts` `0.0.7` (2026-12-05), pinned by digest `sha256:f92f79d8…` in `config/images.yaml` and
   `k8s/clusters/meddleware-org/auth/kustomization.yaml`. Keycloak runs on the testnet-stage cluster (stage 2, 2026-11-27); the wallet provider is enabled
   (stage 8, 2026-12-05). `main` is `1811c5e`, one test-helper commit after the tag. Live cluster state was not read for this pass.
 **Review date:** 2026-12-10
@@ -30,7 +30,7 @@
 **Signing / client credentials:** realm signing keys (in Keycloak's database); client secrets for `grafana`, the two consoles and the three registry identities
   (`${NAME}` in the client files, values from SOPS Secrets, never in git); the bootstrap admin (`keycloak-admin`); the one-time operator password
 **Authorization model:** one realm role (`grafana-admin`); consoles authorise by OpenFGA membership; every relying party checks `acr` itself (A.I3)
-**Images / base:** `quay.io/meddleware-org/accounts` (Docker Hub mirror), `0.0.1`–`0.0.7` (`0.0.1` was never published, its scan failed); base
+**Images / base:** `quay.io/meddleware/accounts` (Docker Hub mirror), `0.0.1`–`0.0.7` (`0.0.1` was never published, its scan failed); base
   `quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e…` (one stage; the OS layer is `ubi9-micro`)
 **Runtime user / FS:** uid 1000, `runAsNonRoot`; read-only root, `/tmp` and `/opt/keycloak/data` are 256 Mi `emptyDir` (`k8s/base/auth/keycloak/keycloak.yaml:42-48,151-169`)
 **Deployed by:** `k8s/base/auth/keycloak/` + `k8s/clusters/meddleware-org/auth/`; digest from `config/images.yaml` (the base manifest still names tag `0.0.5`, F12)
@@ -333,7 +333,7 @@ attributes in its file, proved by the contract suite in the workspace (not run h
 ### B.IMG-1 Publish and attestation
 
 SPDX SBOM by `anchore/sbom-action` as a cosign attestation (BuildKit's SBOM is off, reason in the workflow); BuildKit provenance `mode=max` and GitHub attestations on both registries; the verify command
-pins `^https://github.com/meddleware-org/accounts/\.github/workflows/docker-publish\.yml@refs/tags/v`. Single architecture `linux/amd64` by design. Deployment by digest from `config/images.yaml` (holds).
+pins `^https://github.com/meddleware-hq/accounts/\.github/workflows/docker-publish\.yml@refs/tags/v`. Single architecture `linux/amd64` by design. Deployment by digest from `config/images.yaml` (holds).
 Admission coverage of the `auth` namespace is FU-0261.
 
 ### B.RFC-1 Standards inventory
