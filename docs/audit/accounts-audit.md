@@ -122,8 +122,8 @@ relying parties, the cluster, the live realm.
 
 ## Findings
 
-### F1 — Four HIGH advisories of the base image are accepted until 2026-12-27
-**Severity:** Low   **Disposition:** ACCEPTED-RISK 2026-12-11, renewed 2026-12-12 (FU-0218, FU-0227: the sqlite half is gone with the 2026-12-07 base rebuild; the Guava exception runs to 2027-01-27 and the glibc CVE-2026-136270 exception, accepted by the maintainer, to 2026-12-26)
+### F1 — Four HIGH advisories of the base image were accepted until 2026-12-27 (resolved 2026-12-21)
+**Severity:** Low   **Disposition:** FIXED 2026-12-21 (the Keycloak 26.8.3 base carries the fixes; `.trivyignore` holds no entry; a scan with no ignore list is clean, FU-0218). Earlier: ACCEPTED-RISK 2026-12-11, renewed 2026-12-12 (FU-0218, FU-0227: the sqlite half is gone with the 2026-12-07 base rebuild; the Guava exception runs to 2027-01-27 and the glibc CVE-2026-136270 exception, accepted by the maintainer, to 2026-12-26)
 **Where:** `.trivyignore:1-20`; `ci.yml` (scan job); `docker-publish.yml:119-130` (scan before signing).
 **Issue:** `CVE-2026-102554` (Guava 33.6.0, Java deserialization of untrusted bytes) and `CVE-2026-119373`, `-119379`, `-119586` (`sqlite-libs` 3.34.1-11 in the OS
 layer) are ignored with a specific reason and `exp:2026-12-27`: Keycloak neither loads SQLite nor deserializes untrusted streams from the network, and the

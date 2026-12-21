@@ -5,6 +5,10 @@ patch bump, breaking changes included.
 
 ## [Unreleased]
 
+### Changed
+
+- `.trivyignore` is empty again: the Keycloak 26.8.3 base carries the fixed glibc and no longer matches the Guava advisory, so the two reviewed exceptions (CVE-2026-136270 until 2026-12-26 and CVE-2026-102554 until 2027-01-27) are removed. A scan of the built image with no ignore list found no fixable critical or high finding (2026-12-21).
+
 ## [0.0.11] - 2026-12-19
 
 ### Changed
