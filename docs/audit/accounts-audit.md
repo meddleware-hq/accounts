@@ -72,7 +72,7 @@ The gaps are in what is not pinned or tested:
 processing record. **Run:** a parse of `apply.py` and every JSON file, a one-off check of the eight client files, `check-docs.mjs --report`. **Not run:**
 `smoke.sh`, `theme.sh` (they need containers and a browser), the conformance suite, anything against the cluster.
 
-**Dispositions (16 findings, as of the first pass; F2 to F5 and F12 were resolved 2026-12-11, F5 partly):** RESOLVED 0 · DEFERRED 4 (F1, F6, F10, F11) · OPEN 5 (F2 to F5, F12) · ACCEPTED-RISK 1 (F7) · ADJUDICATED 3 (F8, F9, F13) ·
+**Dispositions (16 findings, as of the first pass; F2 to F5 and F12 were resolved 2026-12-11, F5 partly; F10 resolved 2026-12-24):** RESOLVED 0 · DEFERRED 4 (F1, F6, F10, F11) · OPEN 5 (F2 to F5, F12) · ACCEPTED-RISK 1 (F7) · ADJUDICATED 3 (F8, F9, F13) ·
 Positive 3 (F14 to F16). **Counts by severity:** Low 12 · Info 1 · Positive 3.
 
 ## Threat model / trust boundaries
@@ -84,7 +84,7 @@ Positive 3 (F14 to F16). **Counts by severity:** Low 12 · Info 1 · Positive 3.
 | A person with a wallet | a Sui key | become user `w-<sub>`, `acr` `1`, no role or membership | one-step first-login flow; relying parties check `acr` and a role or tuple (F7, F15) |
 | Relying parties | client credentials, the JWKS | trust the realm's tokens | the identity contract; exact redirect URIs, PKCE, `acr` default `phr` |
 | Machine clients | a private key or a shared secret | 60 s to 5 minute tokens | `private_key_jwt` + DPoP for the Worker; shared secrets only for the registry (F6) |
-| Other pods in `auth` | network reach | call Keycloak | same-namespace allow until Ory retires (F10) |
+| Other pods in `auth` | network reach | call Keycloak | no same-namespace allow since 2026-12-24 (F10, resolved) |
 | Upstream image, GitHub Actions, registries | code, build, publish | everything in the process | digest pin, Trivy, keyless signing, admission by digest (F1, F16) |
 | The node's root | every Secret | reset any user (break-glass) | KEY_CUSTODY, FU-0013, FU-0217 |
 
@@ -214,12 +214,13 @@ actor and outcome. `--operator` deletes every credential of a user, `--grant` ad
 **Remediation:** a decision (OQ1), not a fix: admin events without representation for 30 days add one row class to the privacy record.
 
 ### F10 — The `auth` namespace still allows all same-namespace traffic
-**Severity:** Low   **Disposition:** DEFERRED (FU-0189)
+**Severity:** Low   **Disposition:** RESOLVED (2026-12-24, with the Ory stack's removal, D216)
 **Where:** `k8s/base/auth/networkpolicy.yaml` (`allow-auth-ingress`, `from: podSelector: {}`); header of `networkpolicy-identity.yaml:3-5`.
 **Issue:** Keycloak and `wallet-oidc` have precise ingress and egress policies, but the Ory stack's rule that admits every pod of the namespace applies to them too; the
 back-channel logout egress allows port 8080 of the whole `publishing` and `hosting` namespaces, not the two pods.
 **Impact:** a compromised Ory pod could reach Keycloak's application port (the management port is limited to the scraper). The header says this lasts until stage 9.
 **Remediation:** FU-0189 (stage 9 narrows the rule); then add pod selectors to the logout egress (S3).
+**Evidence (2026-12-24):** the workspace removed the Ory stack (D216) and with it `allow-auth-ingress`'s same-namespace rule (`k8s/base/auth/networkpolicy.yaml` now allows only the realm-drift check to Keycloak inside the namespace); the logout egress of `keycloak-egress` names the pods `app=content-hub-admin` in `publishing` and `app=link-in-bio-admin` in `hosting` (`networkpolicy-identity.yaml`); `kubectl kustomize k8s/base/auth` renders. Applied at the rebuild.
 
 ### F11 — The privacy record and the storage ledger do not yet describe everything Keycloak holds
 **Severity:** Low   **Disposition:** DEFERRED (FU-0194)
@@ -447,6 +448,8 @@ No unit-test framework: the script is exercised end to end. Fresh-run counts are
 
 - 2026-12-10 — first pass written from the files, manifests and documents named in Scope. Ran: `apply.py` parse, JSON parse of `realm/`, the one-off client check, `check-docs.mjs --report`. Not run: `smoke.sh`,
   `theme.sh`, the conformance suite, anything live. 16 findings: F1, F6, F10, F11 DEFERRED to open follow-ups; F2, F3, F4, F5, F12 OPEN; F7 ACCEPTED-RISK; F8, F9, F13 ADJUDICATED; F14 to F16 Positive.
+
+- 2026-12-24 — F10 re-verified against the workspace (files only, nothing live): RESOLVED by the Ory removal (D216) and pod selectors on the logout egress (S3 done).
 
 ## Pre-save consistency checklist (this pass)
 
