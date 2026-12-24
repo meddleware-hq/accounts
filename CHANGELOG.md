@@ -7,6 +7,7 @@ patch bump, breaking changes included.
 
 ### Changed
 
+- Base image: Keycloak 26.8.4 (pinned by digest), whose glibc, nss/nspr and sqlite-libs fix the HIGH advisories that failed the scan of the 26.8.3 base on 2026-12-24; a scan with no ignore list is clean.
 - CI: the green-CI read is pinned to the web-foundation commit that refuses a tag on a commit that is not on main, even when the CI fallback would pass (workspace FU-0361).
 - `.trivyignore` is empty again: the Keycloak 26.8.3 base carries the fixed glibc and no longer matches the Guava advisory, so the two reviewed exceptions (CVE-2026-136270 until 2026-12-26 and CVE-2026-102554 until 2027-01-27) are removed. A scan of the built image with no ignore list found no fixable critical or high finding (2026-12-21).
 - CI: a release reads the green CI result instead of running CI again; the private-registry mirror job is removed (the private registry is filled on the node).

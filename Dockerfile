@@ -6,7 +6,7 @@
 
 # The upstream image, pinned by digest (the exact bytes are fixed; Dependabot moves the pin). quay.io/keycloak/keycloak publishes no cosign signature, so
 # the digest pin plus the Trivy scan of the result in CI is the control.
-FROM quay.io/keycloak/keycloak:26.8.3@sha256:d4b6ba7b426d96b94d4b47d631d6eaa435c86a4857785491522aec92c51bc222
+FROM quay.io/keycloak/keycloak:26.8.4@sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165
 
 # OCI labels: who built this and from what (the release workflow overrides VERSION).
 ARG VERSION=dev

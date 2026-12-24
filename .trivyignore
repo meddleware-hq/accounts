@@ -1,5 +1,7 @@
 # Trivy ignore list for the accounts image. Every entry must say why and when it ends (the entry expires on the date: a stale ignore fails the scan again).
 #
-# There are no exceptions today. The Keycloak 26.8.3 base (pinned by digest in the Dockerfile) carries the fixed glibc (CVE-2026-136270) and a Guava that
-# no longer matches CVE-2026-102554: a scan of the built image with an empty ignore list reports no fixable CRITICAL or HIGH finding (checked 2026-12-21,
-# Trivy from ghcr.io/aquasecurity/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36). Recorded in FU-0218 and FU-0213.
+# There are no exceptions today. The Keycloak 26.8.4 base (pinned by digest in the Dockerfile, built upstream 2026-12-23) carries the fixed glibc
+# (CVE-2026-146838), nss/nspr (CVE-2026-149235) and sqlite-libs (CVE-2026-154739, -154740) that failed the 26.8.3 base's scan on 2026-12-24: a scan of the
+# built image with an empty ignore list reports no fixable CRITICAL or HIGH finding (checked 2026-12-24, Trivy from
+# ghcr.io/aquasecurity/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36; the 2026-12-21 check of the 26.8.3 base was clean too).
+# Recorded in FU-0218 and FU-0213.
