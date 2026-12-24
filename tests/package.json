@@ -9,5 +9,10 @@
     "@meddleware/frontend-config": "0.0.24",
     "@playwright/test": "1.66.0",
     "playwright-core": "1.66.0"
+  },
+  "overrides": {
+    "postcss-html": {
+      "htmlparser2": "^12.0.0"
+    }
   }
 }

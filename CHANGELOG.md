@@ -9,6 +9,7 @@ patch bump, breaking changes included.
 
 - `.trivyignore` is empty again: the Keycloak 26.8.3 base carries the fixed glibc and no longer matches the Guava advisory, so the two reviewed exceptions (CVE-2026-136270 until 2026-12-26 and CVE-2026-102554 until 2027-01-27) are removed. A scan of the built image with no ignore list found no fixable critical or high finding (2026-12-21).
 - CI: a release reads the green CI result instead of running CI again; the private-registry mirror job is removed (the private registry is filled on the node).
+- Dependencies: an override gives postcss-html (stylelint's HTML/Vue syntax, development only) htmlparser2 ^12, so domutils is 4.1.2 and the high advisories of 2026-12-24 no longer fail the audit.
 
 ## [0.0.11] - 2026-12-19
 
