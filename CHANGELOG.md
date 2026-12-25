@@ -3,6 +3,12 @@
 All notable changes to `accounts` are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); until the platform's mainnet launch every release is a
 patch bump, breaking changes included.
 
+## [0.0.13] - 2026-12-25
+
+### Changed
+- `docs/audit/accounts-audit.md`: finding F10 resolved. Ory is gone from the platform, and the logout egress rule names the console pods. No change to the image or the realm.
+- This changelog: the registry clients entry (ADR-0016 stage 4) sat under a stray heading at the end; it is part of 0.0.3, where it was released.
+
 ## [0.0.12] - 2026-12-24
 
 ### Changed
@@ -113,8 +119,6 @@ patch bump, breaking changes included.
 ### Changed
 - The user profile no longer requires first name, last name or email (a user without them was sent to an "update your profile" page at sign-in). `realm/apply.py --grant`, `--set-email` and the `grafana-admin` role; `realm/clients/grafana.json` (stage 5).
 - The realm sets `ResidentKey: required` instead of the deprecated `RequireResidentKey`, and `AvoidSameAuthenticatorRegister` (the same physical key cannot be enrolled twice).
-
-## [0.0.13] - 2026-12-25
 
 ### Added
 - `realm/clients/registry-{ci-push,node-pull,browser}.json`: the registry's three identities as Keycloak clients (ADR-0016 stage 4). `realm/apply.py --status` prints a user's credential types and bootstrap state.
