@@ -23,7 +23,7 @@ ok() { PASS=$((PASS + 1)); printf '  PASS  %s\n' "$*"; }
 # bad <message>: count and print a failing check.
 bad() { FAIL=$((FAIL + 1)); printf '  FAIL  %s\n' "$*" >&2; }
 # cleanup: remove the containers, the network and the image.
-cleanup() { "$TOOL" rm -f "$ID-kc" "$ID-pg" > /dev/null 2>&1; "$TOOL" network rm "$ID" > /dev/null 2>&1; "$TOOL" rmi -f "localhost/$ID" > /dev/null 2>&1; }
+cleanup() { "$TOOL" rm -fv "$ID-kc" "$ID-pg" > /dev/null 2>&1; "$TOOL" network rm "$ID" > /dev/null 2>&1; "$TOOL" rmi -f "localhost/$ID" > /dev/null 2>&1; }
 trap cleanup EXIT
 # rand: a random alphanumeric string.
 rand() { openssl rand -base64 48 | tr -dc 'A-Za-z0-9' | head -c 24; }
