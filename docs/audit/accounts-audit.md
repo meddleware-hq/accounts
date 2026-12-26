@@ -291,7 +291,7 @@ read-only, non-root, no capabilities, no service-account token.
 | I5 | Every page carries the strict CSP; no inline script or style | `apply.py:52-53,162-170` | `smoke.sh`, `theme-check.mjs:56,87` | HOLDS |
 | I6 | No secret in git or output (except the one-time password, once) | `apply.py:310-317,538-539` | inspection | HOLDS (code-only) |
 | I7 | Only the realm's protocol endpoints are routed publicly | `ingress.yaml:59-92` | inspection | HOLDS (code-only) |
-| I8 | Every real client: PKCE S256, exact redirect, no implicit or password grant | `realm/clients/*.json` | this pass's check; no test | GAP (F4) |
+| I8 | Every real client: PKCE S256, exact redirect, no implicit or password grant | `realm/clients/*.json` | `tests/lint-clients.py` (CI) | HOLDS (F4 resolved) |
 | I9 | Registration, brute-force and session settings are as intended | `apply.py` `BASELINE` | `baseline-test.py`, `smoke.sh` | HOLDS |
 | I10 | A failed or dry run never leaves the realm off the passkey flow | `apply.py` `HOLD_FLOW` | `smoke.sh` | HOLDS |
 | I11 | The image runs read-only, non-root, no capability | `keycloak.yaml:42-48,151-157` | `smoke.sh` (`--read-only --cap-drop ALL`) | HOLDS (not run here) |
@@ -393,10 +393,10 @@ No unit-test framework: the script is exercised end to end. Fresh-run counts are
 - [x] deps install clean — no script dependency; the image is the digest-pinned upstream
 
 ### pre-testnet
-- [ ] `SECURITY.md` complete (Security model, Disclosure) — F12
-- [ ] realm baseline asserted (registration, brute force, sessions, `admin-cli`) — F2
-- [ ] real client files linted in CI — F4
-- [ ] the theme's browser test in CI — F5
+- [x] `SECURITY.md` complete (Security model, Disclosure) — F12 (both sections are there)
+- [x] realm baseline asserted (registration, brute force, sessions, `admin-cli`) — F2 (`BASELINE` in `realm/apply.py`; `tests/baseline-test.py` in CI)
+- [x] real client files linted in CI — F4 (`tests/lint-clients.py` in `ci.yml`)
+- [x] the theme's browser test in CI — F5 (the `theme` job in `ci.yml`)
 - [x] image signed, SBOM and provenance attested, scanned before signing — F16
 
 ### pre-mainnet
@@ -455,3 +455,7 @@ No unit-test framework: the script is exercised end to end. Fresh-run counts are
 
 - [x] Section A statuses match the findings (I8, I9, I10 GAP beside OPEN F4, F2, F3); no RESOLVED finding exists to contradict. [x] The `**Template:**` line cites the base and every triggered lens at the registry date.
 - [x] The four-part closing is in order and the open questions stay open. [x] Section D boxes match the findings they cite. [x] The executive summary matches the dispositions. [x] Counts come from commands run; the rest is marked not run.
+
+## Record check 2026-12-26 (no new pass)
+
+The tables brought in line with findings resolved earlier, each checked in the code and in CI: F2, F4, F5, F12: the four readiness gates that waited on them are ticked and invariant I8 reads HOLDS.
