@@ -59,6 +59,7 @@ public Ingress.
 | --- | --- | --- |
 | `KC_*` | the image | Keycloak's runtime options (database, hostname, proxy headers, bootstrap admin). Build-time options are fixed in the `Dockerfile`. |
 | `KC_URL`, `KC_ADMIN`, `KC_ADMIN_PW`, `REALM`, `CLIENTS_DIR` | `realm/apply.py` | The server, an admin of the master realm, the realm name (default `meddleware`) and where client files are read. |
+| `KC_CLIENT_ID`, `KC_CLIENT_SECRET` | `realm/apply.py` | Used instead of `KC_ADMIN` and `KC_ADMIN_PW` when set: a confidential client of the realm itself. A scheduled drift check runs with one whose service account can only view. |
 | `SCOPES_DIR` | `realm/apply.py` | Where the client scopes are read: one file per scope (default `realm/scopes/`; tests point it elsewhere). |
 | `KC_PUBLIC_URL` | `realm/apply.py` | The realm's public address (default `https://accounts.meddleware.co.uk`), used for the headers and the page policy the script sets. |
 | `CSP_MODE` | `realm/apply.py` | `report-only` sends the strict page policy as a report-only header while it is being tried, leaving the old header in force; unset enforces it. |

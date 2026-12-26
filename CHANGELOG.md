@@ -3,6 +3,11 @@
 All notable changes to `accounts` are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); until the platform's mainnet launch every release is a
 patch bump, breaking changes included.
 
+## [Unreleased]
+
+### Changed
+- README: the read-only client `realm/apply.py` can sign in with (`KC_CLIENT_ID`, `KC_CLIENT_SECRET`) is documented.
+
 ## [0.0.13] - 2026-12-25
 
 ### Changed
