@@ -11,7 +11,9 @@ setting or a drifted file fails CI instead of reaching the realm. The rules, per
   * a client without the standard flow has no redirect URIs (a machine client: a service account, no browser);
   * a confidential client has a secret or a key authenticator, never `publicClient: true` (the one public client is `bootstrap`, which is PKCE-only);
   * an operator console and Grafana (a browser sign-in by a person) default to `acr` `phr` (a passkey), and no client keeps refresh tokens;
-  * the Worker's machine client authenticates with a signed key (`client-jwt`, ES256) and its tokens are DPoP-bound.
+  * the Worker's machine client authenticates with a signed key (`client-jwt`, ES256) and its tokens are DPoP-bound;
+  * a client's published key set (`jwks.string`) parses, holds public keys only, and gives every key its own `kid`: Keycloak picks the verifying key
+    by id, so of two keys with one id only the first would ever verify, and a key rotation (old and new key side by side) would fail.
 
 Usage: python3 tests/lint-clients.py [clients_dir] [scopes_dir]   (exit 1 with every problem listed, 0 when clean)
 """
@@ -87,6 +89,20 @@ def check_client(name, c, problems):
         bad("a confidential client with no secret and no key authenticator")
     if name in PERSON_CLIENTS and attrs.get("default.acr.values") != "phr":
         bad("a person's sign-in does not default to acr phr (a passkey)")
+    # The key set a machine client signs with. It is public and hand-edited at every key rotation, so it is parsed here as Keycloak would parse it.
+    if attrs.get("jwks.string"):
+        try:
+            keys = json.loads(attrs["jwks.string"])["keys"]
+            ids = [k.get("kid") for k in keys]
+        except (ValueError, KeyError, TypeError, AttributeError):
+            keys, ids = [], []
+            bad("jwks.string is not a JSON Web Key Set")
+        # Keycloak looks a key up by its id: a missing or shared id hides a key.
+        if not all(ids) or len(set(ids)) != len(ids):
+            bad("the key set has a key without a kid, or two keys with the same kid")
+        # `d` is the private half (RFC 7518 section 6.2.2); it may never be in a file that is published.
+        if any("d" in k for k in keys):
+            bad("the key set holds a PRIVATE key")
     if name == "relay-worker":
         if c.get("clientAuthenticatorType") != "client-jwt" or attrs.get("token.endpoint.auth.signing.alg") != "ES256":
             bad("the Worker's client does not authenticate with an ES256 signed key")

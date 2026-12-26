@@ -6,6 +6,8 @@ patch bump, breaking changes included.
 ## [Unreleased]
 
 ### Changed
+- `realm/clients/relay-worker.json` holds the Worker's next public key beside the current one, for the key rotation of the 2026-12 rebuild. The next key's `kid` is its RFC 7638 thumbprint.
+- `tests/lint-clients.py` refuses a published key set in which two keys share a `kid`, a key has none, or a private key is present.
 - README: the read-only client `realm/apply.py` can sign in with (`KC_CLIENT_ID`, `KC_CLIENT_SECRET`) is documented.
 
 ## [0.0.13] - 2026-12-25

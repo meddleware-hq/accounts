@@ -15,7 +15,7 @@
   "attributes": {
     "token.endpoint.auth.signing.alg": "ES256",
     "use.jwks.string": "true",
-    "jwks.string": "{\"keys\":[{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"-e5n-ZwwZQI49ZUHZWmOFhUv8AnKiKe7aOLq-ELoB0U\",\"y\":\"9JD6lVIr2jmakC6VhKgwJHmHnePp3-NHOfpRe367Niw\",\"use\":\"sig\",\"alg\":\"ES256\",\"kid\":\"relay-worker-1\"}]}",
+    "jwks.string": "{\"keys\":[{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"-e5n-ZwwZQI49ZUHZWmOFhUv8AnKiKe7aOLq-ELoB0U\",\"y\":\"9JD6lVIr2jmakC6VhKgwJHmHnePp3-NHOfpRe367Niw\",\"use\":\"sig\",\"alg\":\"ES256\",\"kid\":\"relay-worker-1\"},{\"kty\":\"EC\",\"crv\":\"P-256\",\"x\":\"oGjyh4NjbMq0HVZc5X9MSswb3u2U1VRXlSpgXGrNFug\",\"y\":\"7ScQ7Y9lahUZ8g7NjG9WKTqQNQ0Pr5kITB7cIRNRKz0\",\"use\":\"sig\",\"alg\":\"ES256\",\"kid\":\"oAX3azkRbrcKWI-sfNwM7Qsa-rOwFukwH7nQE9HzIcE\"}]}",
     "dpop.bound.access.tokens": "true",
     "access.token.header.type.rfc9068": "true",
     "access.token.lifespan": "300",

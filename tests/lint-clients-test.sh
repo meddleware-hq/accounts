@@ -41,6 +41,12 @@ expect "a public client off the list is refused" "d['publicClient']=True" "publi
 expect "a client with no secret is refused"     "d.pop('secret')" "no secret"
 expect "a machine client with a redirect"       "d['standardFlowEnabled']=False; d['serviceAccountsEnabled']=True" "redirect URIs"
 expect "a client named differently is refused"  "d['clientId']='other'" "file name"
+# Key sets: two keys with their own ids pass (a rotation), one shared id, a missing id, a private member and text that is no key set are refused.
+expect "two keys with their own ids pass"       "d['attributes']['jwks.string']=json.dumps({'keys':[{'kid':'a'},{'kid':'b'}]})" "follow the policy"
+expect "two keys with one id are refused"       "d['attributes']['jwks.string']=json.dumps({'keys':[{'kid':'a'},{'kid':'a'}]})" "same kid"
+expect "a key without an id is refused"         "d['attributes']['jwks.string']=json.dumps({'keys':[{'kty':'EC'}]})" "without a kid"
+expect "a private key in a key set is refused"  "d['attributes']['jwks.string']=json.dumps({'keys':[{'kid':'a','d':'x'}]})" "PRIVATE"
+expect "a key set that does not parse is refused" "d['attributes']['jwks.string']='nonsense'" "not a JSON Web Key Set"
 # A file that is not JSON.
 mkdir -p "$work/c" "$work/s"; rm -f "$work/c"/*.json; echo '{ not json' > "$work/c/c1.json"
 out="$(python3 "$LINT" "$work/c" "$work/s" 2>&1 || true)"
