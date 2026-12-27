@@ -401,7 +401,7 @@ No unit-test framework: the script is exercised end to end. Fresh-run counts are
 
 ### pre-mainnet
 - [x] base-image exceptions renewed or removed before their expiry — F1: Guava to 2027-01-27, glibc to 2026-12-26 (renew with a reason or remove when a Keycloak image carries the fixes)
-- [ ] a second security key enrolled — FU-0214
+- [x] a second security key enrolled (2026-12-27: each of the two keys signs in alone on the rebuilt node)
 - [ ] break-glass durable and rehearsed — FU-0217
 - [ ] registry secrets rotated — FU-0216, FU-0009
 - [ ] console soak complete and Access removed — FU-0225, FU-0179; Grafana phase B — FU-0220
