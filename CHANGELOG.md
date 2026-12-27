@@ -3,7 +3,7 @@
 All notable changes to `accounts` are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); until the platform's mainnet launch every release is a
 patch bump, breaking changes included.
 
-## [Unreleased]
+## [0.0.14] - 2026-12-27
 
 ### Added
 - `realm/apply.py --remove-rehearsal`: delete the user `rehearsal` after a break-glass rehearsal. The name is fixed in the script, so it cannot delete an operator.
