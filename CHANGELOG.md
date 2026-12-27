@@ -8,6 +8,9 @@ patch bump, breaking changes included.
 ### Added
 - `realm/apply.py --remove-rehearsal`: delete the user `rehearsal` after a break-glass rehearsal. The name is fixed in the script, so it cannot delete an operator.
 
+### Fixed
+- Key registration: Enter in the name field starts the registration, like the button. It used to send the form without the key's answer, and the page then said the key could not be registered.
+
 ### Changed
 - `realm/clients/relay-worker.json` holds the Worker's next public key beside the current one, for the key rotation of the 2026-12 rebuild. The next key's `kid` is its RFC 7638 thumbprint.
 - `tests/lint-clients.py` refuses a published key set in which two keys share a `kid`, a key has none, or a private key is present.

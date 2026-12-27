@@ -79,8 +79,13 @@ async function authenticate(data) {
   }
 }
 
+/** A registration is running or has given its answer: a second one must not start, and the form may go to the server. */
+var registering = false
+
 /** navigator.credentials.create() for the key-registration page, then submit the attestation with the label the person typed. */
 async function register(data) {
+  if (registering) return
+  registering = true
   if (!window.PublicKeyCredential) { fail('register', 'WebAuthnUnsupportedBrowser'); return }
   // The signature algorithms the realm accepts (ES256 and RS256 by default); ES256 alone when none is listed.
   var algorithms = data.signatureAlgorithms ? data.signatureAlgorithms.split(',').filter(Boolean).map(Number) : []
@@ -137,8 +142,16 @@ if (data) {
     sign.addEventListener('click', function () { authenticate(d) })
     authenticate(d)
   }
-  // Registration always waits for the person to press the button (they are naming the key first).
-  if (enrol) enrol.addEventListener('click', function () { register(d) }, { once: true })
+  // Registration always waits for the person (they are naming the key first): the button, or Enter in the name field.
+  // Enter submits the form by itself. Without the key's answer that is an empty registration, which the server refuses, so until a registration has started it starts one instead.
+  if (enrol) {
+    enrol.addEventListener('click', function () { register(d) })
+    field('register').addEventListener('submit', function (event) {
+      if (registering && (field('attestationObject').value || field('error').value)) return
+      event.preventDefault()
+      register(d)
+    })
+  }
   // A failed registration is retried by the server's error page (a form post), never by calling again here.
 }
 
