@@ -58,6 +58,8 @@ CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self';
 FLOW = "passkey-first"
 KEY_FLOW = "Security key"
 OTP_FLOW = "one-time-password"
+# The one user name the break-glass rehearsal uses, and the only one `--remove-rehearsal` deletes.
+REHEARSAL_USER = "rehearsal"
 # The public address people use (the `--operator` output prints the enrolment link under it); the tests set their own.
 PUBLIC_URL = os.environ.get("KC_PUBLIC_URL", "https://accounts.meddleware.co.uk").rstrip("/")
 # Realm roles the platform's clients map to application roles (a client's `roles` claim). `grafana-admin`: Grafana Admin (stage 5, ADR-0016).
@@ -725,6 +727,15 @@ def finish_operator(name):
     print(f"operator {name}: bootstrap path closed; the passkey is the only credential")
 
 
+def remove_rehearsal():
+    """Delete the throw-away user of the break-glass rehearsal. The name is fixed here and is no argument, so this can never delete a real operator."""
+    found = [u for u in api("GET", r("/users?exact=true&username=" + REHEARSAL_USER)) if u["username"] == REHEARSAL_USER]
+    if not found:
+        die(f"no user {REHEARSAL_USER}")
+    api("DELETE", r(f"/users/{found[0]['id']}"))
+    print(f"user {REHEARSAL_USER}: deleted (its entry on the security key stays until it is removed there)")
+
+
 def status(name):
     """Print the sign-in state of a user without any secret: credential types and labels, the bootstrap marker, pending required actions."""
     found = api("GET", r("/users?exact=true&username=" + urllib.parse.quote(name)))
@@ -744,6 +755,7 @@ def main():
     ap.add_argument("--finish", metavar="NAME", help="close the bootstrap path of this user after they enrolled a key")
     ap.add_argument("--status", metavar="NAME", help="print this user's (or ALL users') credential types, bootstrap marker and required actions (no secrets)")
     ap.add_argument("--add-key", metavar="NAME", help="ask this user to register another security key at their next sign-in")
+    ap.add_argument("--remove-rehearsal", action="store_true", help="delete the user `rehearsal` of the break-glass rehearsal (and no other)")
     ap.add_argument("--grant", nargs=2, metavar=("NAME", "ROLE"), help="give this user this realm role (one of ROLES)")
     ap.add_argument("--set-email", nargs=2, metavar=("NAME", "EMAIL"), help="set this user's email (marked verified)")
     ap.add_argument("--sign-ins", type=int, metavar="DAYS", help="print the sign-in, failure and sign-out counts per day and client over the last DAYS days (counts only)")
@@ -759,7 +771,7 @@ def main():
     if os.environ.get("KC_CLIENT_ID"):
         if "KC_CLIENT_SECRET" not in os.environ:
             die("KC_CLIENT_SECRET is not set")
-        if not args.dry_run or any((args.operator, args.finish, args.status, args.add_key, args.grant, args.set_email, args.sign_ins, args.enable_idp, args.disable_idp)):
+        if not args.dry_run or any((args.operator, args.finish, args.status, args.add_key, args.remove_rehearsal, args.grant, args.set_email, args.sign_ins, args.enable_idp, args.disable_idp)):
             die("a read-only client (KC_CLIENT_ID) can only run --dry-run")
     else:
         for var in ("KC_ADMIN", "KC_ADMIN_PW"):
@@ -775,6 +787,9 @@ def main():
         return
     if args.add_key:
         add_key(args.add_key)
+        return
+    if args.remove_rehearsal:
+        remove_rehearsal()
         return
     if args.grant:
         ensure_roles()

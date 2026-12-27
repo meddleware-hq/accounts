@@ -244,6 +244,30 @@ apply.urllib.request.urlopen = real_urlopen
 for k in ("KC_CLIENT_ID", "KC_CLIENT_SECRET"):
     os.environ.pop(k, None)
 
+# The rehearsal's clean-up deletes the one user with the fixed name, and stops when only another user comes back.
+deleted = []
+
+
+def users_api(users):
+    """A stand-in for the admin API that answers the user search with `users` and records every delete."""
+    def call(method, path, body=None, allow=()):
+        """Record a delete, answer a read."""
+        if method == "DELETE":
+            deleted.append(path)
+        return users
+    return call
+
+
+apply.api = users_api([{"id": "u1", "username": "rehearsal"}])
+apply.remove_rehearsal()
+check("the rehearsal user is deleted by id", len(deleted) == 1 and deleted[0].endswith("/users/u1"))
+apply.api = users_api([{"id": "u2", "username": "meddler"}])
+try:
+    apply.remove_rehearsal()
+    check("another user is never deleted", False)
+except SystemExit:
+    check("another user is never deleted", len(deleted) == 1)
+
 # The values themselves are a decision: pin the ones that close doors.
 check("the baseline closes registration and password reset", apply.BASELINE["registrationAllowed"] is False and apply.BASELINE["resetPasswordAllowed"] is False)
 check("the baseline turns brute-force protection on", apply.BASELINE["bruteForceProtected"] is True)
